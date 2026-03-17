@@ -14,23 +14,41 @@ enum { R_AL, R_CL, R_DL, R_BL, R_AH, R_CH, R_DH, R_BH };
  * For more details about the register encoding scheme, see i386 manual.
  */
 
-typedef struct {
-union{
-  union {
-    uint32_t _32;
-    uint16_t _16;
-    uint8_t _8[2];
-  } gpr[8];
-
+/*typedef struct {
+ * union {
+ *   uint32_t _32;
+ *   uint16_t _16;
+ *   uint8_t _8[2];
+ * } gpr[8];
+*/
   /* Do NOT change the order of the GPRs' definitions. */
 
   /* In NEMU, rtlreg_t is exactly uint32_t. This makes RTL instructions
    * in PA2 able to directly access these registers.
    */
-  rtlreg_t eax, ecx, edx, ebx, esp, ebp, esi, edi;
-};
+/*  rtlreg_t eax, ecx, edx, ebx, esp, ebp, esi, edi;
+
   vaddr_t eip;
 
+} CPU_state;
+*/
+typedef struct {
+  union {
+    /* 命名寄存器（32位），顺序绝对不能改！ */
+    struct {
+      rtlreg_t eax, ecx, edx, ebx, esp, ebp, esi, edi;
+    };
+
+    /* gpr 数组 + 子寄存器重叠 */
+    struct {
+      union {
+        uint32_t _32;
+        uint16_t _16;
+        uint8_t  _8[2];
+      } gpr[8];
+    };
+  };
+  vaddr_t eip;
 } CPU_state;
 
 extern CPU_state cpu;
