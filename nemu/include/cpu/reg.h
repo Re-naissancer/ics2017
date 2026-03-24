@@ -15,7 +15,7 @@ enum { R_AL, R_CL, R_DL, R_BL, R_AH, R_CH, R_DH, R_BH };
  */
 
 // typedef struct {
-//   union {
+//   struct {
 //     uint32_t _32;
 //     uint16_t _16;
 //     uint8_t _8[2];
@@ -34,12 +34,10 @@ enum { R_AL, R_CL, R_DL, R_BL, R_AH, R_CH, R_DH, R_BH };
 
 typedef struct {
   union {
-    /* 命名寄存器（32位），顺序绝对不能改！ */
     struct {
       rtlreg_t eax, ecx, edx, ebx, esp, ebp, esi, edi;
     };
 
-    /* gpr 数组 + 子寄存器重叠 */
     struct {
       union {
         uint32_t _32;
