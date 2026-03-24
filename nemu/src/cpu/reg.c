@@ -41,3 +41,15 @@ void reg_test() {
 
   assert(eip_sample == cpu.eip);
 }
+
+
+// 修复报错：实现isa_reg_display函数
+void isa_reg_display(void) {
+  // 打印8个32位通用寄存器
+  int i;
+  for (i = R_EAX; i <= R_EDI; i++) {
+    printf("%-8s = 0x%08x\n", regsl[i], cpu.gpr[i]._32);
+  }
+  // 打印指令指针EIP
+  printf("%-8s = 0x%08x\n", "eip", cpu.eip);
+}
