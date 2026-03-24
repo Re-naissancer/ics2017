@@ -116,7 +116,13 @@ static int cmd_info(char *args) {
   }
 
   if (strcmp(subcmd, "r") == 0) {
-    isa_reg_display();   /* isa/xxx/reg.c 中提供的寄存器打印函数 */
+    //isa_reg_display();   /* isa/xxx/reg.c 中提供的寄存器打印函数 */
+    int i;
+    for (i = R_EAX; i <= R_EDI; i++) {
+      printf("%-8s = 0x%08x\n", regsl[i], cpu.gpr[i]._32);
+    }
+    // 打印指令指针EIP
+    printf("%-8s = 0x%08x\n", "eip", cpu.eip);
   } else if (strcmp(subcmd, "w") == 0) {
     WP *p = head;
     if (p == NULL) {
