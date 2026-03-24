@@ -4,7 +4,11 @@
 #define NR_WP 32
 
 static WP wp_pool[NR_WP];
-static WP *head, *free_;
+//static WP *head, *free_;
+
+WP *head;
+static WP *free_;
+
 
 void init_wp_pool() {
   int i;
@@ -21,3 +25,16 @@ void init_wp_pool() {
 /* TODO: Implement the functionality of watchpoint */
 
 
+WP* new_wp(void) {
+  if (free_ == NULL) return NULL;   // ui.c 里已经有判空
+  WP *wp = free_;
+  free_ = free_->next;
+  wp->next = head;
+  head = wp;
+  return wp;
+}
+
+void free_wp(WP *wp) {
+  wp->next = free_;
+  free_ = wp;
+}

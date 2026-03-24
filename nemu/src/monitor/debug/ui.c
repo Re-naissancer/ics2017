@@ -7,7 +7,12 @@
 #include <readline/readline.h>
 #include <readline/history.h>
 
+#include <string.h>
+
 void cpu_exec(uint64_t);
+
+extern void isa_reg_display(void);
+
 
 /* We use the `readline' library to provide more flexibility to read from stdin. */
 char* rl_gets() {
@@ -38,6 +43,15 @@ static int cmd_q(char *args) {
 
 static int cmd_help(char *args);
 
+
+static int cmd_si(char *args);
+static int cmd_info(char *args);
+static int cmd_p(char *args);
+static int cmd_x(char *args);
+static int cmd_w(char *args);
+static int cmd_d(char *args);
+
+
 static struct {
   char *name;
   char *description;
@@ -48,7 +62,12 @@ static struct {
   { "q", "Exit NEMU", cmd_q },
 
   /* TODO: Add more commands */
-
+  { "si", "Single step N instructions (default N=1)", cmd_si },
+  { "info", "Print program status (info r / info w)", cmd_info },
+  { "p", "Evaluate the expression EXPR", cmd_p },
+  { "x", "Scan memory: x N EXPR (output N 4-byte words)", cmd_x },
+  { "w", "Set watchpoint on EXPR", cmd_w },
+  { "d", "Delete watchpoint N", cmd_d },
 };
 
 #define NR_CMD (sizeof(cmd_table) / sizeof(cmd_table[0]))
@@ -75,6 +94,162 @@ static int cmd_help(char *args) {
   }
   return 0;
 }
+
+
+/* 单步执行 */
+static int cmd_si(char *args) {
+  int n = 1;
+  if (args != NULL) {
+    n = atoi(args);
+    if (n <= 0) n = 1;  /* 非法输入时默认 1 */
+  }
+  cpu_exec(n);
+  return 0;
+}
+
+/* 打印程序状态 */
+static int cmd_info(char *args) {
+  char *subcmd = strtok(NULL, " ");
+  if (subcmd == NULL) {
+    printf("Usage: info r (registers) or info w (watchpoints)\n");
+    return 0;
+  }
+
+  if (strcmp(subcmd, "r") == 0) {
+    isa_reg_display();   /* isa/xxx/reg.c 中提供的寄存器打印函数 */
+  } else if (strcmp(subcmd, "w") == 0) {
+    WP *p = head;
+    if (p == NULL) {
+      printf("No watchpoints\n");
+    } else {
+      while (p != NULL) {
+        printf("NO=%d  expr=\"%s\"  old_val=0x%08x\n", p->NO, p->expr, p->old_val);
+        p = p->next;
+      }
+    }
+  } else {
+    printf("Unknown subcommand '%s'\n", subcmd);
+  }
+  return 0;
+}
+
+/* 表达式求值 */
+static int cmd_p(char *args) {
+  if (args == NULL) {
+    printf("No expression given\n");
+    return 0;
+  }
+
+  bool success = true;
+  uint32_t result = expr(args, &success);
+  if (success) {
+    printf("0x%08x\n", result);
+  } else {
+    printf("Invalid expression\n");
+  }
+  return 0;
+}
+
+/* 扫描内存 */
+static int cmd_x(char *args) {
+  if (args == NULL) {
+    printf("Usage: x N EXPR\n");
+    return 0;
+  }
+
+  /* 第一个参数 N */
+  char *n_str = strtok(NULL, " ");
+  if (n_str == NULL) {
+    printf("Usage: x N EXPR\n");
+    return 0;
+  }
+  int n = atoi(n_str);
+  if (n <= 0) {
+    printf("N must be positive\n");
+    return 0;
+  }
+
+  /* 第二个参数 EXPR（支持表达式求值） */
+  char *expr_str = strtok(NULL, " ");
+  if (expr_str == NULL) {
+    printf("Usage: x N EXPR\n");
+    return 0;
+  }
+
+  bool success = true;
+  uint32_t addr = expr(expr_str, &success);
+  if (!success) {
+    printf("Invalid address expression\n");
+    return 0;
+  }
+
+  int i;
+  for (i = 0; i < n; i++) {
+    uint32_t val = vaddr_read(addr + i * 4, 4);  /* 每次读 4 字节 */
+    printf("0x%08x: 0x%08x\n", addr + i * 4, val);
+  }
+  return 0;
+}
+
+/* 设置监视点 */
+static int cmd_w(char *args) {
+  if (args == NULL) {
+    printf("No expression given\n");
+    return 0;
+  }
+
+  bool success = true;
+  uint32_t val = expr(args, &success);
+  if (!success) {
+    printf("Invalid expression\n");
+    return 0;
+  }
+
+  WP *wp = new_wp();
+  if (wp == NULL) {
+    printf("No free watchpoint available\n");
+    return 0;
+  }
+
+  wp->expr = strdup(args);   /* 复制表达式字符串（需 <string.h>） */
+  wp->old_val = val;
+  printf("Watchpoint %d created\n", wp->NO);
+  return 0;
+}
+
+/* 删除监视点 */
+static int cmd_d(char *args) {
+  if (args == NULL) {
+    printf("Usage: d N\n");
+    return 0;
+  }
+
+  int no = atoi(args);
+  if (no <= 0) {
+    printf("Invalid watchpoint number\n");
+    return 0;
+  }
+
+  WP *p = head;
+  WP *prev = NULL;
+  while (p != NULL) {
+    if (p->NO == no) {
+      if (prev == NULL) {
+        head = p->next;
+      } else {
+        prev->next = p->next;
+      }
+      free_wp(p);   /* 把 WP 放回空闲池 */
+      printf("Watchpoint %d deleted\n", no);
+      return 0;
+    }
+    prev = p;
+    p = p->next;
+  }
+  printf("No such watchpoint %d\n", no);
+  return 0;
+}
+
 
 void ui_mainloop(int is_batch_mode) {
   if (is_batch_mode) {
