@@ -32,19 +32,34 @@ enum { R_AL, R_CL, R_DL, R_BL, R_AH, R_CH, R_DH, R_BH };
 
 // } CPU_state;
 
+// typedef struct {
+//   union {
+//     struct {
+//       rtlreg_t eax, ecx, edx, ebx, esp, ebp, esi, edi;
+//     };
+
+//     struct {
+//       union {
+//         uint32_t _32;
+//         uint16_t _16;
+//         uint8_t  _8[2];
+//       } gpr[8];
+//     };
+//   };
+//   vaddr_t eip;
+// } CPU_state;
+
+
 typedef struct {
   union {
-    struct {
-      rtlreg_t eax, ecx, edx, ebx, esp, ebp, esi, edi;
-    };
-
-    struct {
-      union {
-        uint32_t _32;
-        uint16_t _16;
-        uint8_t  _8[2];
-      } gpr[8];
-    };
+    // 命名寄存器
+    rtlreg_t eax, ecx, edx, ebx, esp, ebp, esi, edi;
+    // 数组访问，支持32/16/8位
+    union {
+      uint32_t _32;
+      uint16_t _16;
+      uint8_t  _8[2];
+    } gpr[8];
   };
   vaddr_t eip;
 } CPU_state;
