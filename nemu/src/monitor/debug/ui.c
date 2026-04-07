@@ -230,9 +230,16 @@ static int cmd_d(char *args) {
     return 0;
   }
 
-  int no = atoi(args);
-  if (no <= 0) {
-    printf("Invalid watchpoint number\n");
+  int no;
+  // sscanf 返回成功匹配的变量个数。如果输入不是合法数字，会返回 0 或 EOF。
+  if (sscanf(args, "%d", &no) != 1) {
+    printf("Invalid watchpoint number. Please enter a valid integer.\n");
+    return 0;
+  }
+
+  // 监视点编号通常不可能是负数，所以加上 < 0 的防御性检查
+  if (no < 0) {
+    printf("Invalid watchpoint number. Watchpoint NO must be >= 0.\n");
     return 0;
   }
 
