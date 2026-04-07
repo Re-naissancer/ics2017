@@ -157,30 +157,30 @@ static int cmd_p(char *args) {
 
 /* 扫描内存 */
 static int cmd_x(char *args) {
-  if (args == NULL) {
+  if (args == NULL || *args == '\0') {
     printf("Usage: x N EXPR\n");
     return 0;
   }
 
-  /* 第一个参数 N */
-  char *n_str = strtok(NULL, " ");
-  if (n_str == NULL) {
-    printf("Usage: x N EXPR\n");
-    return 0;
-  }
-  int n = atoi(n_str);
-  if (n <= 0) {
-    printf("N must be positive\n");
-    return 0;
-  }
-
-  /* 第二个参数 EXPR（支持表达式求值） */
-  char *expr_str = strtok(NULL, " ");
-  if (expr_str == NULL) {
+  int n;
+  int offset;
+  /* 解析第一个整数 N，%n 记录已读取的字符数 */
+  if (sscanf(args, "%d%n", &n, &offset) != 1 || n <= 0) {
     printf("Usage: x N EXPR\n");
     return 0;
   }
 
+  /* 剩余全部字符串就是 EXPR（支持空格、运算符、寄存器等） */
+  char *expr_str = args + offset;
+  /* 跳过 EXPR 开头的空格 */
+  while (*expr_str == ' ' || *expr_str == '\t') expr_str++;
+
+  if (*expr_str == '\0') {
+    printf("No expression given\n");
+    return 0;
+  }
+
+  /* 用 expr() 求出起始地址 */
   bool success = true;
   uint32_t addr = expr(expr_str, &success);
   if (!success) {
@@ -188,11 +188,12 @@ static int cmd_x(char *args) {
     return 0;
   }
 
-  int i;
-  for (i = 0; i < n; i++) {
-    uint32_t val = vaddr_read(addr + i * 4, 4);  /* 每次读 4 字节 */
+  /* 按要求每次输出 4 字节，共输出 N 组 */
+  for (int i = 0; i < n; i++) {
+    uint32_t val = vaddr_read(addr + i * 4, 4);
     printf("0x%08x: 0x%08x\n", addr + i * 4, val);
   }
+
   return 0;
 }
 
