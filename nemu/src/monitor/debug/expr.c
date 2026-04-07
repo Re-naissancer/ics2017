@@ -1,5 +1,11 @@
 #include "nemu.h"
 
+// 1. 引入标准库头文件，解决 strtoul 报错
+#include <stdlib.h>
+
+// 2. 声明外部函数，告诉编译器 isa_reg_str2val 在别的文件中定义
+extern uint32_t isa_reg_str2val(const char *s, bool *success);
+
 /* We use the POSIX regex functions to process regular expressions.
  * Type 'man regex' for more information about POSIX regex functions.
  */
@@ -131,6 +137,95 @@ static bool make_token(char *e) {
   return true;
 }
 
+
+
+// 1. 检查表达式是否被一对匹配的括号完全包围
+static bool check_parentheses(int p, int q) {
+  if (tokens[p].type != '(' || tokens[q].type != ')') return false;
+  int count = 0;
+  for (int i = p; i <= q; i++) {
+    if (tokens[i].type == '(') count++;
+    else if (tokens[i].type == ')') count--;
+    // 如果还没到最后，括号匹配计数就归零了，说明最外层不是一对全局括号
+    if (count == 0 && i < q) return false;
+  }
+  return count == 0;
+}
+
+// 2. 获取运算符的优先级 (数字越小，优先级越低，最后结合)
+static int get_precedence(int type) {
+  switch(type) {
+    case TK_OR: return 1;
+    case TK_AND: return 2;
+    case TK_EQ: case TK_NEQ: return 3;
+    case '+': case '-': return 4;
+    case '*': case '/': return 5;
+    default: return 0;
+  }
+}
+
+// 3. 寻找主运算符 (最后被执行的运算符)
+static int find_dominant_operator(int p, int q) {
+  int op = -1;
+  int min_prec = 10; // 初始一个比较高的优先级
+  int count = 0;
+  for (int i = p; i <= q; i++) {
+    if (tokens[i].type == '(') count++;
+    else if (tokens[i].type == ')') count--;
+    else if (count == 0) { // 只考虑不在括号内的运算符
+      int prec = get_precedence(tokens[i].type);
+      if (prec > 0 && prec <= min_prec) {
+        min_prec = prec;
+        op = i;
+      }
+    }
+  }
+  return op;
+}
+
+// 4. 递归求值核心函数
+static uint32_t eval(int p, int q) {
+  if (p > q) {
+    assert(0); // Bad expression
+    return 0;
+  } else if (p == q) {
+    // 只有一个 Token，它要么是数字，要么是寄存器
+    if (tokens[p].type == TK_DEC) return strtoul(tokens[p].str, NULL, 10);
+    else if (tokens[p].type == TK_HEX) return strtoul(tokens[p].str, NULL, 16);
+    else if (tokens[p].type == TK_REG) {
+      bool success = false;
+      // tokens[p].str + 1 是为了跳过寄存器名字前面的 '$' 符号
+      uint32_t val = isa_reg_str2val(tokens[p].str + 1, &success);
+      if (!success) assert(0);
+      return val;
+    }
+    assert(0);
+  } else if (check_parentheses(p, q) == true) {
+    return eval(p + 1, q - 1); // 丢掉外层括号，继续求值
+  } else {
+    // 寻找主运算符并分裂
+    int op = find_dominant_operator(p, q);
+    if (op == -1) assert(0);
+    uint32_t val1 = eval(p, op - 1);
+    uint32_t val2 = eval(op + 1, q);
+
+    switch (tokens[op].type) {
+      case '+': return val1 + val2;
+      case '-': return val1 - val2;
+      case '*': return val1 * val2;
+      case '/': return val1 / val2;
+      case TK_EQ: return val1 == val2;
+      case TK_NEQ: return val1 != val2;
+      case TK_AND: return val1 && val2;
+      case TK_OR: return val1 || val2;
+      default: assert(0);
+    }
+  }
+  return 0;
+}
+
+
+
 uint32_t expr(char *e, bool *success) {
   if (!make_token(e)) {
     *success = false;
@@ -138,7 +233,11 @@ uint32_t expr(char *e, bool *success) {
   }
 
   /* TODO: Insert codes to evaluate the expression. */
-  TODO();
+  // TODO();
+
+  /* 调用递归求值函数，范围是从第 0 个 token 到最后一个 token */
+  *success = true;
+  return eval(0, nr_token - 1);
 
   return 0;
 }
