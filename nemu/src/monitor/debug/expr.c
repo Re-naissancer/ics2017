@@ -3,8 +3,6 @@
 // 1. 引入标准库头文件，解决 strtoul 报错
 #include <stdlib.h>
 
-// 2. 声明外部函数，告诉编译器 isa_reg_str2val 在别的文件中定义
-extern uint32_t isa_reg_str2val(const char *s, bool *success);
 
 /* We use the POSIX regex functions to process regular expressions.
  * Type 'man regex' for more information about POSIX regex functions.
@@ -164,6 +162,30 @@ static int get_precedence(int type) {
   }
 }
 
+// 根据 ui.c 改进的寄存器取值函数
+static uint32_t get_reg_val(const char *reg_name, bool *success) {
+  *success = true;
+  
+  // 1. 独立判断 eip
+  if (strcmp(reg_name, "eip") == 0) {
+    return cpu.eip;
+  }
+
+  // 2. 遍历通用寄存器数组进行匹配
+  // R_EAX 和 R_EDI 是枚举常量，定义了通用寄存器的范围
+  for (int i = R_EAX; i <= R_EDI; i++) {
+    // regsl 数组里存放着寄存器的名字串
+    if (strcmp(reg_name, regsl[i]) == 0) {
+      return cpu.gpr[i]._32;
+    }
+  }
+
+  // 3. 如果循环结束还没找到，说明寄存器名字写错了
+  *success = false;
+  printf("Unknown register: $%s\n", reg_name);
+  return 0;
+}
+
 // 3. 寻找主运算符 (最后被执行的运算符)
 static int find_dominant_operator(int p, int q) {
   int op = -1;
@@ -195,7 +217,7 @@ static uint32_t eval(int p, int q) {
     else if (tokens[p].type == TK_REG) {
       bool success = false;
       // tokens[p].str + 1 是为了跳过寄存器名字前面的 '$' 符号
-      uint32_t val = isa_reg_str2val(tokens[p].str + 1, &success);
+      uint32_t val = get_reg_val(tokens[p].str + 1, &success);
       if (!success) assert(0);
       return val;
     }
