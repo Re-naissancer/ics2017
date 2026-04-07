@@ -191,16 +191,22 @@ static uint32_t get_reg_val(const char *reg_name, bool *success) {
 // 3. 寻找主运算符 (最后被执行的运算符)
 static int find_dominant_operator(int p, int q) {
   int op = -1;
-  int min_prec = 10; // 初始一个比较高的优先级
+  int min_prec = 10;  // 初始一个比较高的优先级
   int count = 0;
   for (int i = p; i <= q; i++) {
     if (tokens[i].type == '(') count++;
     else if (tokens[i].type == ')') count--;
     else if (count == 0) { // 只考虑不在括号内的运算符
       int prec = get_precedence(tokens[i].type);
-      if (prec > 0 && prec <= min_prec) {
-        min_prec = prec;
-        op = i;
+      if (prec > 0) {
+        // 单目运算符是右结合的，左边的主导（严格小于才更新）
+        // 双目运算符是左结合的，右边的主导（小于等于就更新）
+        bool is_right_assoc = (prec == 6); 
+        
+        if (is_right_assoc ? (prec < min_prec) : (prec <= min_prec)) {
+          min_prec = prec;
+          op = i;
+        }
       }
     }
   }
