@@ -7,10 +7,10 @@
 #include <regex.h>
 
 enum {
-  TK_NOTYPE = 256, TK_EQ
+  TK_NOTYPE = 256, TK_EQ,
 
   /* TODO: Add more token types */
-
+  TK_NEQ, TK_AND, TK_OR, TK_DEC, TK_HEX, TK_REG, TK_DEREF, TK_NEG
 };
 
 static struct rule {
@@ -24,7 +24,19 @@ static struct rule {
 
   {" +", TK_NOTYPE},    // spaces
   {"\\+", '+'},         // plus
-  {"==", TK_EQ}         // equal
+  {"==", TK_EQ},         // equal
+
+  {"-", '-'},                  // 减号
+  {"\\*", '*'},                // 乘号/指针解引用
+  {"/", '/'},                  // 除号
+  {"\\(", '('},                // 左括号
+  {"\\)", ')'},                // 右括号
+  {"!=", TK_NEQ},              // 不等号
+  {"&&", TK_AND},              // 逻辑与
+  {"\\|\\|", TK_OR},           // 逻辑或：| 是正则元字符，需要转义
+  {"0x[0-9a-fA-F]+", TK_HEX},  // 十六进制整数：以 0x 开头
+  {"[0-9]+", TK_DEC},          // 十进制整数
+  {"\\$[a-zA-Z]+", TK_REG}     // 寄存器名字：以 $ 开头
 };
 
 #define NR_REGEX (sizeof(rules) / sizeof(rules[0]) )
@@ -80,7 +92,30 @@ static bool make_token(char *e) {
          */
 
         switch (rules[i].token_type) {
-          default: TODO();
+          // default: TODO();
+          case TK_NOTYPE:
+            // 空格串并不参加求值过程，识别出来之后就可以将它们丢弃了
+            break;
+
+          case TK_DEC:
+          case TK_HEX:
+          case TK_REG:
+            // 记录数字和寄存器的具体字符串，因为后续求值需要用到它的实际数值
+            // 根据 KISS 法则，如果发现缓冲区将要溢出，直接使用 assert(0) 终止程序
+            if (substr_len >= 32) {
+                assert(0); 
+            }
+            tokens[nr_token].type = rules[i].token_type;
+            strncpy(tokens[nr_token].str, substr_start, substr_len);
+            tokens[nr_token].str[substr_len] = '\0'; // 确保字符串以 \0 结尾
+            nr_token++;
+            break;
+
+          default:
+            // 大部分 token (比如 +, -, *, /, == 等) 只要记录类型就可以了
+            tokens[nr_token].type = rules[i].token_type;
+            nr_token++;
+            break;
         }
 
         break;
