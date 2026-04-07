@@ -36,6 +36,7 @@ static struct rule {
   {"\\(", '('},                // 左括号
   {"\\)", ')'},                // 右括号
   {"!=", TK_NEQ},              // 不等号
+  {"!", '!'},                  // 逻辑非
   {"&&", TK_AND},              // 逻辑与
   {"\\|\\|", TK_OR},           // 逻辑或：| 是正则元字符，需要转义
   {"0x[0-9a-fA-F]+", TK_HEX},  // 十六进制整数：以 0x 开头
@@ -236,6 +237,8 @@ static uint32_t eval(int p, int q) {
     } else if (tokens[op].type == TK_DEREF) {
       uint32_t addr = eval(op + 1, q);
       return vaddr_read(addr, 4); // NEMU提供的内存读取接口
+    } else if (tokens[op].type == '!') {      // 处理逻辑非
+      return !eval(op + 1, q); 
     }
 
     //处理双目运算符
