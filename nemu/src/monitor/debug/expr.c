@@ -158,6 +158,7 @@ static int get_precedence(int type) {
     case TK_EQ: case TK_NEQ: return 3;
     case '+': case '-': return 4;
     case '*': case '/': return 5;
+    case TK_NEG: case TK_DEREF: return 6; // 单目运算符优先级最高
     default: return 0;
   }
 }
@@ -228,6 +229,16 @@ static uint32_t eval(int p, int q) {
     // 寻找主运算符并分裂
     int op = find_dominant_operator(p, q);
     if (op == -1) assert(0);
+
+    // 处理单目运算符
+    if (tokens[op].type == TK_NEG) {
+      return -eval(op + 1, q);
+    } else if (tokens[op].type == TK_DEREF) {
+      uint32_t addr = eval(op + 1, q);
+      return vaddr_read(addr, 4); // NEMU提供的内存读取接口
+    }
+
+    //处理双目运算符
     uint32_t val1 = eval(p, op - 1);
     uint32_t val2 = eval(op + 1, q);
 
@@ -256,6 +267,21 @@ uint32_t expr(char *e, bool *success) {
 
   /* TODO: Insert codes to evaluate the expression. */
   // TODO();
+
+
+  // 区分乘法与指针解引用，减法与负号
+  for (int i = 0; i < nr_token; i++) {
+    if (tokens[i].type == '*' && (i == 0 || (tokens[i - 1].type != TK_DEC && 
+        tokens[i - 1].type != TK_HEX && tokens[i - 1].type != TK_REG && 
+        tokens[i - 1].type != ')'))) {
+      tokens[i].type = TK_DEREF;
+    }
+    else if (tokens[i].type == '-' && (i == 0 || (tokens[i - 1].type != TK_DEC && 
+        tokens[i - 1].type != TK_HEX && tokens[i - 1].type != TK_REG && 
+        tokens[i - 1].type != ')'))) {
+      tokens[i].type = TK_NEG;
+    }
+  }
 
   /* 调用递归求值函数，范围是从第 0 个 token 到最后一个 token */
   *success = true;
