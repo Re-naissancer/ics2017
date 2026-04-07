@@ -159,7 +159,7 @@ static int get_precedence(int type) {
     case TK_EQ: case TK_NEQ: return 3;
     case '+': case '-': return 4;
     case '*': case '/': return 5;
-    case TK_NEG: case TK_DEREF: return 6; // 单目运算符优先级最高
+    case TK_NEG: case TK_DEREF: case '!': return 6; // 单目运算符优先级最高
     default: return 0;
   }
 }
