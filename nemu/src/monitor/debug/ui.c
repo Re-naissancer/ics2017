@@ -11,8 +11,6 @@
 
 void cpu_exec(uint64_t);
 
-extern void isa_reg_display(void);
-
 
 /* We use the `readline' library to provide more flexibility to read from stdin. */
 char* rl_gets() {
