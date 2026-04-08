@@ -51,9 +51,9 @@ enum { R_AL, R_CL, R_DL, R_BL, R_AH, R_CH, R_DH, R_BH };
 
 
 typedef struct {
-    // 共用体：让 命名寄存器 和 gpr数组 共享同一块内存
+    // 共用体：让命名寄存器和gpr数组共享同一块内存
     union {
-        // 1. 按名称访问的寄存器（顺序绝对不能改！）
+        // 按名称访问的寄存器，顺序不能改
         struct {
             rtlreg_t eax;
             rtlreg_t ecx;
@@ -65,7 +65,7 @@ typedef struct {
             rtlreg_t edi;
         };
 
-        // 2. 按数组访问的寄存器（支持32/16/8位）
+        // 按数组访问的寄存器（支持32/16/8位）
         union {
             uint32_t _32;
             uint16_t _16;
@@ -73,7 +73,7 @@ typedef struct {
         } gpr[8];
     };
 
-    // 指令指针寄存器（不动）
+    
     vaddr_t eip;
 } CPU_state;
 
