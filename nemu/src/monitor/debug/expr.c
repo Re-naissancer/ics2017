@@ -1,6 +1,5 @@
 #include "nemu.h"
 
-// 1. 引入标准库头文件，解决 strtoul 报错
 #include <stdlib.h>
 
 
@@ -106,18 +105,18 @@ static bool make_token(char *e) {
           case TK_HEX:
           case TK_REG:
             // 记录数字和寄存器的具体字符串，因为后续求值需要用到它的实际数值
-            // 根据 KISS 法则，如果发现缓冲区将要溢出，直接使用 assert(0) 终止程序
+            // 如果发现缓冲区将要溢出，直接assert(0)终止程序
             if (substr_len >= 32) {
                 assert(0); 
             }
             tokens[nr_token].type = rules[i].token_type;
             strncpy(tokens[nr_token].str, substr_start, substr_len);
-            tokens[nr_token].str[substr_len] = '\0'; // 确保字符串以 \0 结尾
+            tokens[nr_token].str[substr_len] = '\0'; // 确保字符串以\0结尾
             nr_token++;
             break;
 
           default:
-            // 大部分 token (比如 +, -, *, /, == 等) 只要记录类型就可以了
+            // 大部分token只要记录类型就可以了
             tokens[nr_token].type = rules[i].token_type;
             nr_token++;
             break;
@@ -174,7 +173,7 @@ static uint32_t get_reg_val(const char *reg_name, bool *success) {
   }
 
   // 2. 遍历通用寄存器数组进行匹配
-  // R_EAX 和 R_EDI 是枚举常量，定义了通用寄存器的范围
+  // R_EAX和R_EDI是枚举常量，定义了通用寄存器的范围
   for (int i = R_EAX; i <= R_EDI; i++) {
     // regsl 数组里存放着寄存器的名字串
     if (strcmp(reg_name, regsl[i]) == 0) {
@@ -219,12 +218,12 @@ static uint32_t eval(int p, int q) {
     assert(0); // Bad expression
     return 0;
   } else if (p == q) {
-    // 只有一个 Token，它要么是数字，要么是寄存器
+    // 只有一个Token，它要么是数字，要么是寄存器
     if (tokens[p].type == TK_DEC) return strtoul(tokens[p].str, NULL, 10);
     else if (tokens[p].type == TK_HEX) return strtoul(tokens[p].str, NULL, 16);
     else if (tokens[p].type == TK_REG) {
       bool success = false;
-      // tokens[p].str + 1 是为了跳过寄存器名字前面的 '$' 符号
+      // tokens[p].str + 1是为了跳过寄存器名字前面的'$'符号
       uint32_t val = get_reg_val(tokens[p].str + 1, &success);
       if (!success) assert(0);
       return val;
@@ -292,7 +291,7 @@ uint32_t expr(char *e, bool *success) {
     }
   }
 
-  /* 调用递归求值函数，范围是从第 0 个 token 到最后一个 token */
+  /* 调用递归求值函数，范围是从第0个token到最后一个token */
   *success = true;
   return eval(0, nr_token - 1);
 

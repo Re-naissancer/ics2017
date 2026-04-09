@@ -1,8 +1,8 @@
 #include "nemu.h"
 #include "monitor/monitor.h"
 
-#include "monitor/watchpoint.h" // 确保引入监视点相关的头文件，以访问 head
-#include "monitor/expr.h"       // 确保引入表达式求值相关的头文件，以使用 expr()
+#include "monitor/watchpoint.h" 
+#include "monitor/expr.h"
 
 /* The assembly code of instructions executed is only output to the screen
  * when the number of instructions executed is less than this value.
@@ -51,7 +51,7 @@ void cpu_exec(uint64_t n) {
           wp_triggered = true;
         }
       } else {
-        // 容错处理：如果在运行过程中表达式突然无法求值了（理论上较少见）
+        // 容错处理：如果在运行过程中表达式突然无法求值了
         printf("\nWarning: Failed to evaluate watchpoint %d expression: %s\n", p->NO, p->expr);
       }
       

@@ -215,7 +215,7 @@ static int cmd_w(char *args) {
     return 0;
   }
 
-  wp->expr = strdup(args);   /* 复制表达式字符串（需 <string.h>） */
+  wp->expr = strdup(args);
   wp->old_val = val;
   printf("Watchpoint %d created\n", wp->NO);
   return 0;

@@ -28,7 +28,7 @@ void init_wp_pool() {
 
 
 WP* new_wp(void) {
-  //if (free_ == NULL) return NULL;   // ui.c 里已经有判空
+  //if (free_ == NULL) return NULL; 
   assert(free_ != NULL);
 
   WP *wp = free_;
