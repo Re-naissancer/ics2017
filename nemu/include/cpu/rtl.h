@@ -6,6 +6,11 @@
 extern rtlreg_t t0, t1, t2, t3;
 extern const rtlreg_t tzero;
 
+
+static inline uint32_t rtl_width_mask(int width) {
+  return width == 4 ? 0xffffffffu : ((1u << (width << 3)) - 1);
+}
+
 /* RTL basic instructions */
 
 static inline void rtl_li(rtlreg_t* dest, uint32_t imm) {
