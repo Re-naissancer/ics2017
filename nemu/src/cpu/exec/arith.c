@@ -1,37 +1,91 @@
 #include "cpu/exec.h"
 
+static inline uint32_t mask_width(int width) {
+  return width == 4 ? 0xffffffffu : ((1u << (width << 3)) - 1);
+}
+
+static inline uint32_t sign_width(int width) {
+  return 1u << ((width << 3) - 1);
+}
+
+static inline void update_add_flags(uint32_t dest, uint32_t src, uint32_t result, int width) {
+  uint32_t mask = mask_width(width);
+  uint32_t sign = sign_width(width);
+  rtl_li(&t0, (((uint64_t)(dest & mask) + (src & mask)) > mask));
+  rtl_set_CF(&t0);
+  rtl_li(&t0, ((~(dest ^ src) & (dest ^ result) & sign) != 0));
+  rtl_set_OF(&t0);
+  rtl_update_ZFSF(&result, width);
+}
+
+static inline void update_sub_flags(uint32_t dest, uint32_t src, uint32_t result, int width) {
+  uint32_t mask = mask_width(width);
+  uint32_t sign = sign_width(width);
+  rtl_li(&t0, ((dest & mask) < (src & mask)));
+  rtl_set_CF(&t0);
+  rtl_li(&t0, (((dest ^ src) & (dest ^ result) & sign) != 0));
+  rtl_set_OF(&t0);
+  rtl_update_ZFSF(&result, width);
+}
+
+
 make_EHelper(add) {
-  TODO();
+  // TODO();
+  rtl_add(&t2, &id_dest->val, &id_src->val);
+  operand_write(id_dest, &t2);
+  update_add_flags(id_dest->val, id_src->val, t2, id_dest->width);
 
   print_asm_template2(add);
 }
 
 make_EHelper(sub) {
-  TODO();
+  // TODO();
+  rtl_sub(&t2, &id_dest->val, &id_src->val);
+  operand_write(id_dest, &t2);
+  update_sub_flags(id_dest->val, id_src->val, t2, id_dest->width);
 
   print_asm_template2(sub);
 }
 
 make_EHelper(cmp) {
-  TODO();
+  // TODO();
+  rtl_sub(&t2, &id_dest->val, &id_src->val);
+  update_sub_flags(id_dest->val, id_src->val, t2, id_dest->width);
 
   print_asm_template2(cmp);
 }
 
 make_EHelper(inc) {
-  TODO();
+  // TODO();
+  rtl_addi(&t2, &id_dest->val, 1);
+  operand_write(id_dest, &t2);
+  rtl_li(&t0, (((~(id_dest->val ^ 1) & (id_dest->val ^ t2) & sign_width(id_dest->width)) != 0)));
+  rtl_set_OF(&t0);
+  rtl_update_ZFSF(&t2, id_dest->width);
 
   print_asm_template1(inc);
 }
 
 make_EHelper(dec) {
-  TODO();
+  // TODO();
+  rtl_subi(&t2, &id_dest->val, 1);
+  operand_write(id_dest, &t2);
+  rtl_li(&t0, ((((id_dest->val ^ 1) & (id_dest->val ^ t2) & sign_width(id_dest->width)) != 0)));
+  rtl_set_OF(&t0);
+  rtl_update_ZFSF(&t2, id_dest->width);
 
   print_asm_template1(dec);
 }
 
 make_EHelper(neg) {
-  TODO();
+  // TODO();
+  rtl_sub(&t2, &tzero, &id_dest->val);
+  operand_write(id_dest, &t2);
+  rtl_neq0(&t0, &id_dest->val);
+  rtl_set_CF(&t0);
+  rtl_li(&t0, ((id_dest->val & mask_width(id_dest->width)) == sign_width(id_dest->width)));
+  rtl_set_OF(&t0);
+  rtl_update_ZFSF(&t2, id_dest->width);
 
   print_asm_template1(neg);
 }
