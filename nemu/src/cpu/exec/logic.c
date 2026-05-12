@@ -1,45 +1,82 @@
 #include "cpu/exec.h"
 
+static inline void clear_logic_flags(void) {
+  rtl_li(&t0, 0);
+  rtl_set_CF(&t0);
+  rtl_set_OF(&t0);
+}
+
+
 make_EHelper(test) {
-  TODO();
+  // TODO();
+  rtl_and(&t2, &id_dest->val, &id_src->val);
+  clear_logic_flags();
+  rtl_update_ZFSF(&t2, id_dest->width);
 
   print_asm_template2(test);
 }
 
 make_EHelper(and) {
-  TODO();
+  // TODO();
+  rtl_and(&t2, &id_dest->val, &id_src->val);
+  operand_write(id_dest, &t2);
+  clear_logic_flags();
+  rtl_update_ZFSF(&t2, id_dest->width);
 
   print_asm_template2(and);
 }
 
 make_EHelper(xor) {
-  TODO();
+  // TODO();
+  rtl_xor(&t2, &id_dest->val, &id_src->val);
+  operand_write(id_dest, &t2);
+  clear_logic_flags();
+  rtl_update_ZFSF(&t2, id_dest->width);
 
   print_asm_template2(xor);
 }
 
 make_EHelper(or) {
-  TODO();
+  // TODO();
+  rtl_or(&t2, &id_dest->val, &id_src->val);
+  operand_write(id_dest, &t2);
+  clear_logic_flags();
+  rtl_update_ZFSF(&t2, id_dest->width);
 
   print_asm_template2(or);
 }
 
 make_EHelper(sar) {
-  TODO();
+  // TODO();
+  rtl_andi(&id_src->val, &id_src->val, 0x1f);
+  rtl_sar(&t2, &id_dest->val, &id_src->val);
+  operand_write(id_dest, &t2);
+  rtl_update_ZFSF(&t2, id_dest->width);
+
   // unnecessary to update CF and OF in NEMU
 
   print_asm_template2(sar);
 }
 
 make_EHelper(shl) {
-  TODO();
+  // TODO();
+  rtl_andi(&id_src->val, &id_src->val, 0x1f);
+  rtl_shl(&t2, &id_dest->val, &id_src->val);
+  operand_write(id_dest, &t2);
+  rtl_update_ZFSF(&t2, id_dest->width);
+
   // unnecessary to update CF and OF in NEMU
 
   print_asm_template2(shl);
 }
 
 make_EHelper(shr) {
-  TODO();
+  // TODO();
+  rtl_andi(&id_src->val, &id_src->val, 0x1f);
+  rtl_shr(&t2, &id_dest->val, &id_src->val);
+  operand_write(id_dest, &t2);
+  rtl_update_ZFSF(&t2, id_dest->width);
+
   // unnecessary to update CF and OF in NEMU
 
   print_asm_template2(shr);
@@ -54,7 +91,10 @@ make_EHelper(setcc) {
 }
 
 make_EHelper(not) {
-  TODO();
+  // TODO();
+  rtl_mv(&t2, &id_dest->val);
+  rtl_not(&t2);
+  operand_write(id_dest, &t2);
 
   print_asm_template1(not);
 }
