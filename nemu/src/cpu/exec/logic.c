@@ -46,6 +46,38 @@ make_EHelper(or) {
   print_asm_template2(or);
 }
 
+
+make_EHelper(rol) {
+  uint32_t bits = id_dest->width << 3;
+  uint32_t count = (id_src->val & 0x1f) % bits;
+  uint32_t val = id_dest->val & rtl_width_mask(id_dest->width);
+  if (count == 0) {
+    rtl_li(&t2, val);
+  }
+  else {
+    rtl_li(&t2, ((val << count) | (val >> (bits - count))) & rtl_width_mask(id_dest->width));
+  }
+  operand_write(id_dest, &t2);
+
+  print_asm_template2(rol);
+}
+
+make_EHelper(ror) {
+  uint32_t bits = id_dest->width << 3;
+  uint32_t count = (id_src->val & 0x1f) % bits;
+  uint32_t val = id_dest->val & rtl_width_mask(id_dest->width);
+  if (count == 0) {
+    rtl_li(&t2, val);
+  }
+  else {
+    rtl_li(&t2, ((val >> count) | (val << (bits - count))) & rtl_width_mask(id_dest->width));
+  }
+  operand_write(id_dest, &t2);
+
+  print_asm_template2(ror);
+}
+
+
 make_EHelper(sar) {
   // TODO();
   rtl_andi(&id_src->val, &id_src->val, 0x1f);
