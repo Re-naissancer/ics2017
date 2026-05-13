@@ -46,6 +46,11 @@ make_EHelper(call_rm);
 
 make_EHelper(nop);
 
+
+make_EHelper(in);
+make_EHelper(out);
+
+
 make_EHelper(operand_size);
 
 make_EHelper(inv);
