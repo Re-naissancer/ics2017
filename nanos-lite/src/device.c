@@ -8,8 +8,29 @@ static const char *keyname[256] __attribute__((used)) = {
   _KEYS(NAME)
 };
 
+
+#define KEYDOWN_MASK 0x8000
+
 size_t events_read(void *buf, size_t len) {
-  return 0;
+  // return 0;
+  char event[64];
+  int key = _read_key();
+  int event_len;
+
+  if (key != _KEY_NONE) {
+    bool is_keydown = (key & KEYDOWN_MASK) != 0;
+    int keycode = key & ~KEYDOWN_MASK;
+    event_len = sprintf(event, "%s %s\n", is_keydown ? "kd" : "ku", keyname[keycode]);
+  }
+  else {
+    event_len = sprintf(event, "t %lu\n", _uptime());
+  }
+
+  if ((size_t)event_len > len) {
+    event_len = len;
+  }
+  memcpy(buf, event, event_len);
+  return event_len;
 }
 
 static char dispinfo[128] __attribute__((used));

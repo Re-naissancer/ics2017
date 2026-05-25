@@ -27,6 +27,7 @@ void ramdisk_read(void *buf, off_t offset, size_t len);
 void ramdisk_write(const void *buf, off_t offset, size_t len);
 void dispinfo_read(void *buf, off_t offset, size_t len);
 void fb_write(const void *buf, off_t offset, size_t len);
+size_t events_read(void *buf, size_t len);
 
 
 void init_fs() {
@@ -55,7 +56,9 @@ size_t fs_read(int fd, void *buf, size_t len) {
   assert(fd >= 0 && fd < NR_FILES);
 
   Finfo *file = &file_table[fd];
-
+  if (fd == FD_EVENTS) {
+    return events_read(buf, len);
+  }
   if (file->open_offset + len > file->size) {
     len = file->size - file->open_offset;
   }
