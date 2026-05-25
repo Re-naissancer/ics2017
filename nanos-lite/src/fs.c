@@ -52,6 +52,12 @@ size_t fs_read(int fd, void *buf, size_t len) {
   assert(fd >= 0 && fd < NR_FILES);
 
   Finfo *file = &file_table[fd];
+
+
+  if (fd < FD_NORMAL) {
+    return 0;
+  }
+
   if (file->open_offset + len > file->size) {
     len = file->size - file->open_offset;
   }
@@ -62,12 +68,50 @@ size_t fs_read(int fd, void *buf, size_t len) {
 
 size_t fs_write(int fd, const void *buf, size_t len) {
   assert(fd >= 0 && fd < NR_FILES);
-  return 0;
+  // return 0;
+
+  if (fd == FD_STDOUT || fd == FD_STDERR) {
+    const char *str = (const char *)buf;
+    for (size_t i = 0; i < len; i ++) {
+      _putc(str[i]);
+    }
+    return len;
+  }
+  if (fd < FD_NORMAL) {
+    return 0;
+  }
+
+  Finfo *file = &file_table[fd];
+  if (file->open_offset + len > file->size) {
+    len = file->size - file->open_offset;
+  }
+  ramdisk_write(buf, file->disk_offset + file->open_offset, len);
+  file->open_offset += len;
+  return len;
 }
 
 off_t fs_lseek(int fd, off_t offset, int whence) {
   assert(fd >= 0 && fd < NR_FILES);
-  return 0;
+  // return 0;
+
+  Finfo *file = &file_table[fd];
+  off_t new_offset = 0;
+  switch (whence) {
+    case SEEK_SET:
+      new_offset = offset;
+      break;
+    case SEEK_CUR:
+      new_offset = file->open_offset + offset;
+      break;
+    case SEEK_END:
+      new_offset = file->size + offset;
+      break;
+    default:
+      panic("invalid whence = %d", whence);
+  }
+  assert(new_offset >= 0 && new_offset <= file->size);
+  file->open_offset = new_offset;
+  return file->open_offset;
 }
 
 int fs_close(int fd) {

@@ -1,5 +1,6 @@
 #include "common.h"
 #include "syscall.h"
+#include "fs.h"
 
 _RegSet* do_syscall(_RegSet *r) {
   uintptr_t a[4];
@@ -18,17 +19,30 @@ _RegSet* do_syscall(_RegSet *r) {
     case SYS_exit:
       _halt(a[1]);
       break;
+    case SYS_open:
+      ret = fs_open((const char *)a[1], a[2], a[3]);
+      break;
+    case SYS_read:
+      ret = fs_read(a[1], (void *)a[2], a[3]);
+      break;
     case SYS_write:
-      if (a[1] == 1 || a[1] == 2) {
-        const char *buf = (const char *)a[2];
-        for (size_t i = 0; i < a[3]; i ++) {
-          _putc(buf[i]);
-        }
-        ret = a[3];
-      }
-      else {
-        ret = -1;
-      }
+      // if (a[1] == 1 || a[1] == 2) {
+      //   const char *buf = (const char *)a[2];
+      //   for (size_t i = 0; i < a[3]; i ++) {
+      //     _putc(buf[i]);
+      //   }
+      //   ret = a[3];
+      // }
+      // else {
+      //   ret = -1;
+      // }
+      ret = fs_write(a[1], (const void *)a[2], a[3]);
+      break;
+    case SYS_close:
+      ret = fs_close(a[1]);
+      break;
+    case SYS_lseek:
+      ret = fs_lseek(a[1], a[2], a[3]);
       break;
     case SYS_brk:
       ret = 0;
