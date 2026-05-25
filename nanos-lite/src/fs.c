@@ -25,10 +25,13 @@ static Finfo file_table[] __attribute__((used)) = {
 
 void ramdisk_read(void *buf, off_t offset, size_t len);
 void ramdisk_write(const void *buf, off_t offset, size_t len);
+void dispinfo_read(void *buf, off_t offset, size_t len);
+void fb_write(const void *buf, off_t offset, size_t len);
 
 
 void init_fs() {
   // TODO: initialize the size of /dev/fb
+  file_table[FD_FB].size = _screen.width * _screen.height * sizeof(uint32_t);
 }
 
 
@@ -53,7 +56,14 @@ size_t fs_read(int fd, void *buf, size_t len) {
 
   Finfo *file = &file_table[fd];
 
-
+  if (file->open_offset + len > file->size) {
+    len = file->size - file->open_offset;
+  }
+  if (fd == FD_DISPINFO) {
+    dispinfo_read(buf, file->open_offset, len);
+    file->open_offset += len;
+    return len;
+  }
   if (fd < FD_NORMAL) {
     return 0;
   }
@@ -70,6 +80,7 @@ size_t fs_write(int fd, const void *buf, size_t len) {
   assert(fd >= 0 && fd < NR_FILES);
   // return 0;
 
+  Finfo *file = &file_table[fd];
   if (fd == FD_STDOUT || fd == FD_STDERR) {
     const char *str = (const char *)buf;
     for (size_t i = 0; i < len; i ++) {
@@ -78,10 +89,15 @@ size_t fs_write(int fd, const void *buf, size_t len) {
     return len;
   }
   if (fd < FD_NORMAL) {
+    if (fd == FD_FB) {
+      fb_write(buf, file->open_offset, len);
+      file->open_offset += len;
+      return len;
+    }
     return 0;
   }
 
-  Finfo *file = &file_table[fd];
+  // Finfo *file = &file_table[fd];
   if (file->open_offset + len > file->size) {
     len = file->size - file->open_offset;
   }
