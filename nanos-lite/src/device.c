@@ -15,30 +15,32 @@ size_t events_read(void *buf, size_t len) {
   // return 0;
   char *out = (char *)buf;
   size_t total = 0;
+  static char pending[64];
+  static size_t pending_len = 0;
+  static size_t pending_pos = 0;
 
   while (total < len) {
-    char event[64];
-    int key = _read_key();
-    int event_len;
+    if (pending_pos >= pending_len) {
+      int key = _read_key();
 
-    if (key != _KEY_NONE) {
-      bool is_keydown = (key & KEYDOWN_MASK) != 0;
-      int keycode = key & ~KEYDOWN_MASK;
-      event_len = sprintf(event, "%s %s\n", is_keydown ? "kd" : "ku", keyname[keycode]);
-    }
-    else {
-      event_len = sprintf(event, "t %d\n", (int)_uptime());
-    }
-    if (total + event_len > len) {
-      if (total == 0) {
-        event_len = len;
+      if (key != _KEY_NONE) {
+        bool is_keydown = (key & KEYDOWN_MASK) != 0;
+        int keycode = key & ~KEYDOWN_MASK;
+        pending_len = sprintf(pending, "%s %s\n",
+            is_keydown ? "kd" : "ku", keyname[keycode]);
       }
       else {
-        break;
+        pending_len = sprintf(pending, "t %d\n", (int)_uptime());
       }
+      pending_pos = 0;
     }
-    memcpy(out + total, event, event_len);
-    total += event_len;
+    size_t ncopy = pending_len - pending_pos;
+    if (ncopy > len - total) {
+      ncopy = len - total;
+    }
+    memcpy(out + total, pending + pending_pos, ncopy);
+    pending_pos += ncopy;
+    total += ncopy;
   }
 
   return total;
