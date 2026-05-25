@@ -13,12 +13,13 @@ static const char *keyname[256] __attribute__((used)) = {
 
 size_t events_read(void *buf, size_t len) {
   // return 0;
-  static char event[64];
-  static size_t event_len = 0;
-  static size_t event_pos = 0;
+  char *out = (char *)buf;
+  size_t total = 0;
 
-  if (event_pos >= event_len) {
+  while (total < len) {
+    char event[64];
     int key = _read_key();
+    int event_len;
 
     if (key != _KEY_NONE) {
       bool is_keydown = (key & KEYDOWN_MASK) != 0;
@@ -28,16 +29,19 @@ size_t events_read(void *buf, size_t len) {
     else {
       event_len = sprintf(event, "t %d\n", (int)_uptime());
     }
-    event_pos = 0;
+    if (total + event_len > len) {
+      if (total == 0) {
+        event_len = len;
+      }
+      else {
+        break;
+      }
+    }
+    memcpy(out + total, event, event_len);
+    total += event_len;
   }
 
-  size_t nread = event_len - event_pos;
-  if (nread > len) {
-    nread = len;
-  }
-  memcpy(buf, event + event_pos, nread);
-  event_pos += nread;
-  return nread;
+  return total;
 }
 
 static char dispinfo[128] __attribute__((used));
