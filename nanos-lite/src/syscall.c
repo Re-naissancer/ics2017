@@ -30,6 +30,9 @@ _RegSet* do_syscall(_RegSet *r) {
         ret = -1;
       }
       break;
+    case SYS_brk:
+      ret = 0;
+      break;
     default: panic("Unhandled syscall ID = %d", a[0]);
   }
 
