@@ -23,7 +23,7 @@ size_t events_read(void *buf, size_t len) {
     event_len = sprintf(event, "%s %s\n", is_keydown ? "kd" : "ku", keyname[keycode]);
   }
   else {
-    event_len = sprintf(event, "t %lu\n", _uptime());
+    event_len = sprintf(event, "t %d\n", (int)_uptime());
   }
 
   if ((size_t)event_len > len) {
