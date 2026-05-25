@@ -23,12 +23,17 @@ size_t events_read(void *buf, size_t len) {
     if (key != _KEY_NONE) {
       bool is_keydown = (key & KEYDOWN_MASK) != 0;
       int keycode = key & ~KEYDOWN_MASK;
-      pending_len = sprintf(pending, "%s %s\n",
-          is_keydown ? "kd" : "ku", keyname[keycode]);
+      if (keycode > _KEY_NONE && keycode < 256 && keyname[keycode] != NULL) {
+        sprintf(pending, "%s %s\n", is_keydown ? "kd" : "ku", keyname[keycode]);
+      }
+      else {
+        sprintf(pending, "t %d\n", (int)_uptime());
+      }
     }
     else {
-      pending_len = sprintf(pending, "t %d\n", (int)_uptime());
+      sprintf(pending, "t %d\n", (int)_uptime());
     }
+    pending_len = strlen(pending);
     pending_pos = 0;
   }
 
