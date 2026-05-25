@@ -50,6 +50,7 @@ make_EHelper(nop);
 
 make_EHelper(lidt);
 make_EHelper(int);
+make_EHelper(iret);
 
 make_EHelper(in);
 make_EHelper(out);
