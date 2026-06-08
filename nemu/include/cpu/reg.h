@@ -89,6 +89,9 @@ typedef struct {
         uint32_t eflags;
     };
 
+    uint32_t cr0;
+    uint32_t cr3;
+
     struct {
         uint16_t limit;
         uint32_t base;

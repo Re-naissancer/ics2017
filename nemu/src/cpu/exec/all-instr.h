@@ -51,6 +51,8 @@ make_EHelper(nop);
 make_EHelper(lidt);
 make_EHelper(int);
 make_EHelper(iret);
+make_EHelper(mov_r2cr);
+make_EHelper(mov_cr2r);
 
 make_EHelper(in);
 make_EHelper(out);

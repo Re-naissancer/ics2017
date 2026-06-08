@@ -1,5 +1,6 @@
 #include "nemu.h"
 #include "device/mmio.h"
+#include "memory/mmu.h"
 
 #define PMEM_SIZE (128 * 1024 * 1024)
 
@@ -33,10 +34,67 @@ void paddr_write(paddr_t addr, int len, uint32_t data) {
   memcpy(guest_to_host(addr), &data, len);
 }
 
+
+static paddr_t page_translate(vaddr_t addr) {
+  uint32_t pdir_base = cpu.cr3 & ~PAGE_MASK;
+  uint32_t pdir_idx = addr >> 22;
+  uint32_t ptab_idx = (addr >> 12) & 0x3ff;
+  uint32_t offset = addr & PAGE_MASK;
+
+  PDE pde;
+  pde.val = paddr_read(pdir_base + pdir_idx * 4, 4);
+  Assert(pde.present, "page directory entry is not present, va = 0x%08x", addr);
+
+  PTE pte;
+  pte.val = paddr_read((pde.val & ~PAGE_MASK) + ptab_idx * 4, 4);
+  Assert(pte.present, "page table entry is not present, va = 0x%08x", addr);
+
+  return (pte.val & ~PAGE_MASK) | offset;
+}
+
+
 uint32_t vaddr_read(vaddr_t addr, int len) {
-  return paddr_read(addr, len);
+  // return paddr_read(addr, len);
+  if ((cpu.cr0 & 0x80000000) == 0) {
+    return paddr_read(addr, len);
+  }
+
+  if ((addr & PAGE_MASK) + len <= PAGE_SIZE) {
+    return paddr_read(page_translate(addr), len);
+  }
+
+  uint32_t ret = 0;
+  int done = 0;
+  while (done < len) {
+    int chunk = PAGE_SIZE - ((addr + done) & PAGE_MASK);
+    if (chunk > len - done) {
+      chunk = len - done;
+    }
+    ret |= paddr_read(page_translate(addr + done), chunk) << (done * 8);
+    done += chunk;
+  }
+  return ret;
 }
 
 void vaddr_write(vaddr_t addr, int len, uint32_t data) {
-  paddr_write(addr, len, data);
+  // paddr_write(addr, len, data);
+  if ((cpu.cr0 & 0x80000000) == 0) {
+    paddr_write(addr, len, data);
+    return;
+  }
+
+  if ((addr & PAGE_MASK) + len <= PAGE_SIZE) {
+    paddr_write(page_translate(addr), len, data);
+    return;
+  }
+
+  int done = 0;
+  while (done < len) {
+    int chunk = PAGE_SIZE - ((addr + done) & PAGE_MASK);
+    if (chunk > len - done) {
+      chunk = len - done;
+    }
+    paddr_write(page_translate(addr + done), chunk, data >> (done * 8));
+    done += chunk;
+  }
 }
