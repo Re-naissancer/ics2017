@@ -35,7 +35,9 @@ _RegSet* schedule(_RegSet *prev) {
     current->tf = prev;
   }
 
-  current = &pcb[0];
+  // current = &pcb[0];
+  assert(nr_proc >= 2);
+  current = (current == &pcb[0] ? &pcb[1] : &pcb[0]);
   _switch(&current->as);
   return current->tf;
 }

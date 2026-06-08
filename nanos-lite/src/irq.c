@@ -8,7 +8,10 @@ static _RegSet* do_event(_Event e, _RegSet* r) {
   switch (e.event) {
 
     
-    case _EVENT_SYSCALL: return do_syscall(r);
+    // case _EVENT_SYSCALL: return do_syscall(r);
+    case _EVENT_SYSCALL:
+      do_syscall(r);
+      return schedule(r);
     case _EVENT_TRAP:
       Log("kernel trap: switch to user process");
       return schedule(r);
