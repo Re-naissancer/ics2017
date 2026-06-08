@@ -91,5 +91,20 @@ void _unmap(_Protect *p, void *va) {
 }
 
 _RegSet *_umake(_Protect *p, _Area ustack, _Area kstack, void *entry, char *const argv[], char *const envp[]) {
-  return NULL;
+  // return NULL;
+  uintptr_t *sp = (uintptr_t *)ustack.end;
+
+  *(--sp) = 0;  // envp
+  *(--sp) = 0;  // argv
+  *(--sp) = 0;  // argc
+  *(--sp) = 0;  // return address, never used
+
+  _RegSet *tf = (_RegSet *)((uintptr_t)sp - sizeof(_RegSet));
+  memset(tf, 0, sizeof(_RegSet));
+
+  tf->eip = (uintptr_t)entry;
+  tf->cs = KSEL(SEG_KCODE);
+  tf->eflags = 0x2;
+
+  return tf;
 }
