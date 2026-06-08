@@ -7,7 +7,7 @@ static int nr_proc = 0;
 PCB *current = NULL;
 
 static int pal_ticks = 0;
-static const int PAL_QUOTA = 8;
+static const int PAL_QUOTA = 512;
 
 uintptr_t loader(_Protect *as, const char *filename);
 extern uintptr_t loaded_program_brk;
