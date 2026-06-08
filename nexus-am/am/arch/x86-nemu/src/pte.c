@@ -1,4 +1,5 @@
 #include <x86.h>
+#include <klib.h>
 
 #define PG_ALIGN __attribute((aligned(PGSIZE)))
 
@@ -54,7 +55,8 @@ void _protect(_Protect *p) {
     updir[i] = kpdirs[i];
   }
 
-  p->area.start = (void*)0x8000000;
+  // p->area.start = (void*)0x8000000;
+  p->area.start = (void*)0x8048000;
   p->area.end = (void*)0xc0000000;
 }
 
@@ -66,6 +68,23 @@ void _switch(_Protect *p) {
 }
 
 void _map(_Protect *p, void *va, void *pa) {
+  PDE *pdir = (PDE *)p->ptr;
+  uint32_t pdir_idx = PDX(va);
+  uint32_t ptab_idx = PTX(va);
+  PTE *ptab;
+
+  assert(OFF(va) == 0);
+  assert(OFF(pa) == 0);
+
+  if ((pdir[pdir_idx] & PTE_P) == 0) {
+    ptab = (PTE *)palloc_f();
+    memset(ptab, 0, PGSIZE);
+    pdir[pdir_idx] = (uintptr_t)ptab | PTE_P | PTE_W | PTE_U;
+  }
+  else {
+    ptab = (PTE *)PTE_ADDR(pdir[pdir_idx]);
+  }
+  ptab[ptab_idx] = (uintptr_t)pa | PTE_P | PTE_W | PTE_U;
 }
 
 void _unmap(_Protect *p, void *va) {
