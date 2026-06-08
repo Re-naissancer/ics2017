@@ -55,8 +55,8 @@ void _protect(_Protect *p) {
     updir[i] = kpdirs[i];
   }
 
-  p->area.start = (void*)0x8000000;
-  // p->area.start = (void*)0x8048000;
+  // p->area.start = (void*)0x8000000;
+  p->area.start = (void*)0x8048000;
   p->area.end = (void*)0xc0000000;
 }
 
