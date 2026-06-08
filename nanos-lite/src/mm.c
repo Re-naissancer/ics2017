@@ -16,6 +16,22 @@ void free_page(void *p) {
 
 /* The brk() system call handler. */
 int mm_brk(uint32_t new_brk) {
+  if (current == NULL) {
+    return -1;
+  }
+
+  if (new_brk > current->max_brk) {
+    uintptr_t old = PGROUNDUP(current->max_brk);
+    uintptr_t new = PGROUNDUP(new_brk);
+    for (uintptr_t va = old; va < new; va += PGSIZE) {
+      void *pa = new_page();
+      memset(pa, 0, PGSIZE);
+      _map(&current->as, (void *)va, pa);
+    }
+    current->max_brk = new;
+  }
+
+  current->cur_brk = new_brk;
   return 0;
 }
 

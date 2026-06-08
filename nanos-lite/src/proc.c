@@ -7,12 +7,15 @@ static int nr_proc = 0;
 PCB *current = NULL;
 
 uintptr_t loader(_Protect *as, const char *filename);
+extern uintptr_t loaded_program_brk;
 
 void load_prog(const char *filename) {
   int i = nr_proc ++;
   _protect(&pcb[i].as);
 
   uintptr_t entry = loader(&pcb[i].as, filename);
+
+  pcb[i].cur_brk = pcb[i].max_brk = loaded_program_brk;
 
   // TODO: remove the following three lines after you have implemented _umake()
   _switch(&pcb[i].as);
