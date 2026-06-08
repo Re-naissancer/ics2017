@@ -6,6 +6,9 @@ static PCB pcb[MAX_NR_PROC];
 static int nr_proc = 0;
 PCB *current = NULL;
 
+static int pal_ticks = 0;
+static const int PAL_QUOTA = 8;
+
 uintptr_t loader(_Protect *as, const char *filename);
 extern uintptr_t loaded_program_brk;
 
@@ -37,7 +40,17 @@ _RegSet* schedule(_RegSet *prev) {
 
   // current = &pcb[0];
   assert(nr_proc >= 2);
-  current = (current == &pcb[0] ? &pcb[1] : &pcb[0]);
+  // current = (current == &pcb[0] ? &pcb[1] : &pcb[0]);
+  if (current == &pcb[1]) {
+    current = &pcb[0];
+  }
+  else if (++ pal_ticks >= PAL_QUOTA) {
+    pal_ticks = 0;
+    current = &pcb[1];
+  }
+  else {
+    current = &pcb[0];
+  }
   _switch(&current->as);
   return current->tf;
 }
