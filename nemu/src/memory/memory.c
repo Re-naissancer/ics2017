@@ -35,19 +35,28 @@ void paddr_write(paddr_t addr, int len, uint32_t data) {
 }
 
 
-static paddr_t page_translate(vaddr_t addr) {
+static paddr_t page_translate(vaddr_t addr, bool is_write) {
   uint32_t pdir_base = cpu.cr3 & ~PAGE_MASK;
   uint32_t pdir_idx = addr >> 22;
   uint32_t ptab_idx = (addr >> 12) & 0x3ff;
   uint32_t offset = addr & PAGE_MASK;
 
+  paddr_t pde_addr = pdir_base + pdir_idx * 4;
   PDE pde;
-  pde.val = paddr_read(pdir_base + pdir_idx * 4, 4);
+  pde.val = paddr_read(pde_addr, 4);
   Assert(pde.present, "page directory entry is not present, va = 0x%08x", addr);
+  pde.val |= 0x20;
+  paddr_write(pde_addr, 4, pde.val);
 
+  paddr_t pte_addr = (pde.val & ~PAGE_MASK) + ptab_idx * 4;
   PTE pte;
-  pte.val = paddr_read((pde.val & ~PAGE_MASK) + ptab_idx * 4, 4);
+  pte.val = paddr_read(pte_addr, 4);
   Assert(pte.present, "page table entry is not present, va = 0x%08x", addr);
+  pte.val |= 0x20;
+  if (is_write) {
+    pte.val |= 0x40;
+  }
+  paddr_write(pte_addr, 4, pte.val);
 
   return (pte.val & ~PAGE_MASK) | offset;
 }
@@ -60,7 +69,7 @@ uint32_t vaddr_read(vaddr_t addr, int len) {
   }
 
   if ((addr & PAGE_MASK) + len <= PAGE_SIZE) {
-    return paddr_read(page_translate(addr), len);
+    return paddr_read(page_translate(addr, false), len);
   }
 
   uint32_t ret = 0;
@@ -70,7 +79,7 @@ uint32_t vaddr_read(vaddr_t addr, int len) {
     if (chunk > len - done) {
       chunk = len - done;
     }
-    ret |= paddr_read(page_translate(addr + done), chunk) << (done * 8);
+    ret |= paddr_read(page_translate(addr + done, false), chunk) << (done * 8);
     done += chunk;
   }
   return ret;
@@ -84,7 +93,7 @@ void vaddr_write(vaddr_t addr, int len, uint32_t data) {
   }
 
   if ((addr & PAGE_MASK) + len <= PAGE_SIZE) {
-    paddr_write(page_translate(addr), len, data);
+    paddr_write(page_translate(addr, true), len, data);
     return;
   }
 
@@ -94,7 +103,7 @@ void vaddr_write(vaddr_t addr, int len, uint32_t data) {
     if (chunk > len - done) {
       chunk = len - done;
     }
-    paddr_write(page_translate(addr + done), chunk, data >> (done * 8));
+    paddr_write(page_translate(addr + done, true), chunk, data >> (done * 8));
     done += chunk;
   }
 }
