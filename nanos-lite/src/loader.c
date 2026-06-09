@@ -19,12 +19,13 @@ uintptr_t loader(_Protect *as, const char *filename) {
   size_t size = fs_filesz(fd);
   // fs_read(fd, DEFAULT_ENTRY, size);
 
-  if (as == NULL) {
-    fs_read(fd, DEFAULT_ENTRY, size);
-    fs_close(fd);
-    return (uintptr_t)DEFAULT_ENTRY;
-  }
+  // if (as == NULL) {
+  //   fs_read(fd, DEFAULT_ENTRY, size);
+  //   fs_close(fd);
+  //   return (uintptr_t)DEFAULT_ENTRY;
+  // }
 
+  assert(as != NULL);
   uintptr_t va = (uintptr_t)DEFAULT_ENTRY;
   for (size_t offset = 0; offset < size; offset += PGSIZE) {
     void *pa = new_page();
