@@ -86,6 +86,7 @@ static inline void restart() {
 
   cpu.cr0 = 0x60000011;
   cpu.cr3 = 0;
+  cpu.INTR = false;
 
 #ifdef DIFF_TEST
   init_qemu_reg();
