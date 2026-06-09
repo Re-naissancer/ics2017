@@ -18,7 +18,7 @@ static _RegSet* do_event(_Event e, _RegSet* r) {
       return schedule(r);
     case _EVENT_IRQ_TIME:{
       static int ticks = 0;
-      if ((++ticks % 10) == 0) {
+      if ((++ticks % 100) == 0) {
         Log("timer interrupt");
       }
       return schedule(r);
