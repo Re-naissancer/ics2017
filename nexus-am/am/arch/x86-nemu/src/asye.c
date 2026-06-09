@@ -1,11 +1,14 @@
 #include <am.h>
 #include <x86.h>
 
+#define TIMER_IRQ 32
+
 static _RegSet* (*H)(_Event, _RegSet*) = NULL;
 
 void vecsys();
 void vecnull();
 void vectrap();
+void vectime();
 
 _RegSet* irq_handle(_RegSet *tf) {
   _RegSet *next = tf;
@@ -14,6 +17,7 @@ _RegSet* irq_handle(_RegSet *tf) {
     switch (tf->irq) {
       case 0x80: ev.event = _EVENT_SYSCALL; break;
       case 0x81: ev.event = _EVENT_TRAP; break;
+      case TIMER_IRQ: ev.event = _EVENT_IRQ_TIME; break;
       default: ev.event = _EVENT_ERROR; break;
     }
 
@@ -39,6 +43,9 @@ void _asye_init(_RegSet*(*h)(_Event, _RegSet*)) {
 
   // -------------------- kernel trap --------------------------
   idt[0x81] = GATE(STS_TG32, KSEL(SEG_KCODE), vectrap, DPL_KERN);
+
+  // -------------------- timer interrupt ----------------------
+  idt[TIMER_IRQ] = GATE(STS_TG32, KSEL(SEG_KCODE), vectime, DPL_KERN);
 
 
   set_idt(idt, sizeof(idt));
