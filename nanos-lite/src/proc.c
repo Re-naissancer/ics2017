@@ -49,7 +49,7 @@ _RegSet* schedule(_RegSet *prev) {
   }
 
   // current = &pcb[0];
-  assert(nr_proc >= 2);
+  assert(nr_proc >= 1);
   // current = (current == &pcb[0] ? &pcb[1] : &pcb[0]);
   if (current == &pcb[1]) {
     // current = &pcb[0];
