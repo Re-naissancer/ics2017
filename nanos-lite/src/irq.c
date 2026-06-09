@@ -16,8 +16,13 @@ static _RegSet* do_event(_Event e, _RegSet* r) {
     case _EVENT_TRAP:
       Log("kernel trap: switch to user process");
       return schedule(r);
-    case _EVENT_IRQ_TIME:
+    case _EVENT_IRQ_TIME:{
+      static int ticks = 0;
+      if ((++ticks % 100) == 0) {
+        Log("timer interrupt");
+      }
       return schedule(r);
+    }
     default: panic("Unhandled event ID = %d", e.event);
   }
 
