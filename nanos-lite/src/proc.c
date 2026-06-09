@@ -6,8 +6,9 @@ static PCB pcb[MAX_NR_PROC];
 static int nr_proc = 0;
 PCB *current = NULL;
 
-static int pal_ticks = 0;
-static const int PAL_QUOTA = 1024;
+static int game_ticks = 0;
+static const int GAME_QUOTA = 1024;
+static PCB *current_game = NULL;
 
 uintptr_t loader(_Protect *as, const char *filename);
 extern uintptr_t loaded_program_brk;
@@ -30,6 +31,15 @@ void load_prog(const char *filename) {
   stack.end = stack.start + sizeof(pcb[i].stack);
 
   pcb[i].tf = _umake(&pcb[i].as, stack, stack, (void *)entry, NULL, NULL);
+  if (i == 0) {
+    current_game = &pcb[0];
+  }
+}
+
+void switch_game(void) {
+  assert(nr_proc >= 3);
+  current_game = (current_game == &pcb[0] ? &pcb[2] : &pcb[0]);
+  game_ticks = 0;
 }
 
 _RegSet* schedule(_RegSet *prev) {
@@ -39,17 +49,21 @@ _RegSet* schedule(_RegSet *prev) {
   }
 
   // current = &pcb[0];
-  assert(nr_proc >= 2);
+  assert(nr_proc >= 3);
   // current = (current == &pcb[0] ? &pcb[1] : &pcb[0]);
   if (current == &pcb[1]) {
-    current = &pcb[0];
+    // current = &pcb[0];
+    current = current_game;
   }
-  else if (++ pal_ticks >= PAL_QUOTA) {
-    pal_ticks = 0;
+  // else if (++ pal_ticks >= PAL_QUOTA) {
+  //   pal_ticks = 0;
+  else if (++ game_ticks >= GAME_QUOTA) {
+    game_ticks = 0;
     current = &pcb[1];
   }
   else {
-    current = &pcb[0];
+    // current = &pcb[0];
+    current = current_game;
   }
   _switch(&current->as);
   return current->tf;

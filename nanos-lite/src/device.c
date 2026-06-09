@@ -11,6 +11,8 @@ static const char *keyname[256] __attribute__((used)) = {
 
 #define KEYDOWN_MASK 0x8000
 
+void switch_game(void);
+
 size_t events_read(void *buf, size_t len) {
   // return 0;
   static char pending[64];
@@ -24,6 +26,9 @@ size_t events_read(void *buf, size_t len) {
       bool is_keydown = (key & KEYDOWN_MASK) != 0;
       int keycode = key & ~KEYDOWN_MASK;
       if (keycode > _KEY_NONE && keycode < 256 && keyname[keycode] != NULL) {
+        if (is_keydown && keycode == _KEY_F12) {
+          switch_game();
+        }
         sprintf(pending, "%s %s\n", is_keydown ? "kd" : "ku", keyname[keycode]);
       }
       else {
