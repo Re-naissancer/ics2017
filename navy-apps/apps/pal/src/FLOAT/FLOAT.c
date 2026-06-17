@@ -3,13 +3,60 @@
 #include <assert.h>
 
 FLOAT F_mul_F(FLOAT a, FLOAT b) {
-  assert(0);
-  return 0;
+  // assert(0);
+  // return 0;
+  return (FLOAT)(((int64_t)a * b) / (1 << 16));
 }
 
+
+static uint32_t div_u64_u32(uint32_t hi, uint32_t lo, uint32_t divisor) {
+  uint32_t quotient = 0;
+  uint32_t remainder = 0;
+  int i;
+
+  assert(divisor != 0);
+
+  for (i = 47; i >= 0; i --) {
+    uint32_t bit;
+
+    if (i >= 32) {
+      bit = (hi >> (i - 32)) & 1;
+    } else {
+      bit = (lo >> i) & 1;
+    }
+
+    remainder = (remainder << 1) | bit;
+    if (remainder >= divisor) {
+      remainder -= divisor;
+      if (i < 32) {
+        quotient |= 1u << i;
+      } else {
+        assert(0);
+      }
+    }
+  }
+
+  return quotient;
+}
+
+
 FLOAT F_div_F(FLOAT a, FLOAT b) {
-  assert(0);
-  return 0;
+  // assert(0);
+  // return 0;
+  assert(b != 0);
+  // return (FLOAT)(((int64_t)a * (1 << 16)) / b);
+
+  uint32_t ua = (a < 0 ? -(uint32_t)a : (uint32_t)a);
+  uint32_t ub = (b < 0 ? -(uint32_t)b : (uint32_t)b);
+  uint32_t quotient = div_u64_u32(ua >> 16, ua << 16, ub);
+
+  if ((a < 0) ^ (b < 0)) {
+    assert(quotient <= 0x80000000u);
+    return -(FLOAT)quotient;
+  } else {
+    assert(quotient <= 0x7fffffffu);
+    return (FLOAT)quotient;
+  }
 }
 
 FLOAT f2F(float a) {
@@ -23,13 +70,48 @@ FLOAT f2F(float a) {
    * performing arithmetic operations on it directly?
    */
 
-  assert(0);
-  return 0;
+  // assert(0);
+  // return 0;
+  union {
+    float f;
+    uint32_t u;
+  } conv;
+
+  conv.f = a;
+
+  uint32_t bits = conv.u;
+  uint32_t sign = bits >> 31;
+  uint32_t exp_raw = (bits >> 23) & 0xff;
+  uint32_t frac = bits & 0x7fffff;
+
+  if (exp_raw == 0 && frac == 0) {
+    return 0;
+  }
+
+  assert(exp_raw != 0xff);
+
+  int exp;
+  uint32_t mant;
+  if (exp_raw == 0) {
+    exp = -126;
+    mant = frac;
+  } else {
+    exp = (int)exp_raw - 127;
+    mant = (1 << 23) | frac;
+  }
+
+  int shift = exp - 7;
+  uint64_t val = shift >= 0 ? ((uint64_t)mant << shift)
+                            : ((uint64_t)mant >> -shift);
+
+  assert(val <= 0x7fffffff);
+  return sign ? -(FLOAT)val : (FLOAT)val;
 }
 
 FLOAT Fabs(FLOAT a) {
-  assert(0);
-  return 0;
+  // assert(0);
+  // return 0;
+  return a < 0 ? -a : a;
 }
 
 /* Functions below are already implemented */
