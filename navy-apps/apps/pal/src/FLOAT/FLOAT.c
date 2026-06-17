@@ -5,7 +5,27 @@
 FLOAT F_mul_F(FLOAT a, FLOAT b) {
   // assert(0);
   // return 0;
-  return (FLOAT)(((int64_t)a * b) / (1 << 16));
+  // return (FLOAT)(((int64_t)a * b) / (1 << 16));
+  uint32_t ua = (a < 0 ? -(uint32_t)a : (uint32_t)a);
+  uint32_t ub = (b < 0 ? -(uint32_t)b : (uint32_t)b);
+
+  uint32_t a_hi = ua >> 16;
+  uint32_t a_lo = ua & 0xffff;
+  uint32_t b_hi = ub >> 16;
+  uint32_t b_lo = ub & 0xffff;
+
+  uint32_t result = (a_hi * b_hi << 16)
+                  + a_hi * b_lo
+                  + a_lo * b_hi
+                  + ((a_lo * b_lo) >> 16);
+
+  if ((a < 0) ^ (b < 0)) {
+    assert(result <= 0x80000000u);
+    return -(FLOAT)result;
+  } else {
+    assert(result <= 0x7fffffffu);
+    return (FLOAT)result;
+  }
 }
 
 
