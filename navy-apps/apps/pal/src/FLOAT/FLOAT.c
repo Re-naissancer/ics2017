@@ -121,10 +121,23 @@ FLOAT f2F(float a) {
   }
 
   int shift = exp - 7;
-  uint64_t val = shift >= 0 ? ((uint64_t)mant << shift)
-                            : ((uint64_t)mant >> -shift);
+  // uint64_t val = shift >= 0 ? ((uint64_t)mant << shift)
+  //                           : ((uint64_t)mant >> -shift);
+  uint32_t val;
+  if (shift >= 0) {
+    assert(shift < 8);
+    val = mant << shift;
+  } else {
+    int rshift = -shift;
+    if (rshift >= 32) {
+      val = 0;
+    } else {
+      val = mant >> rshift;
+    }
+  }
 
-  assert(val <= 0x7fffffff);
+  // assert(val <= 0x7fffffff);
+  assert(val <= 0x7fffffffu);
   return sign ? -(FLOAT)val : (FLOAT)val;
 }
 
